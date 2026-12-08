@@ -1,0 +1,1552 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="CRM بیمه عمر" />
+  <title>CRM جیبی بیمه عمر | قیف فروش و پیگیری</title>
+
+  <link id="pwa-manifest" rel="manifest" />
+
+  <!-- Dexie.js & SheetJS -->
+  <script src="https://unpkg.com/dexie@3.2.4/dist/dexie.min.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap');
+
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --primary: #0f172a;
+      --primary-light: #1e293b;
+      --accent: #10b981;
+      --accent-dark: #059669;
+      --blue: #2563eb;
+      --amber: #f59e0b;
+      --danger: #e11d48;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Vazirmatn', Tahoma, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      padding-bottom: 92px;
+      line-height: 1.5;
+      font-size: 14px;
+    }
+
+    .hidden { display: none !important; }
+
+    /* Header */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--primary);
+      color: #fff;
+      padding: 12px 16px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.2);
+    }
+    .header-inner {
+      max-width: 720px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .app-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .app-title {
+      font-size: 16px;
+      font-weight: 800;
+    }
+    .sync-badge {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #1e293b;
+      color: #cbd5e1;
+      border: 1px solid #334155;
+    }
+    .sync-badge.connected {
+      background: rgba(16, 185, 129, 0.15);
+      color: #6ee7b7;
+      border-color: rgba(16, 185, 129, 0.4);
+    }
+    .device-sub {
+      font-size: 11px;
+      color: #94a3b8;
+      margin-top: 2px;
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Buttons */
+    .btn {
+      border: none;
+      border-radius: 12px;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 12px;
+      padding: 9px 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      text-decoration: none;
+      transition: transform 0.1s ease, opacity 0.15s ease;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-dark { background: #1e293b; color: #fff; border: 1px solid #334155; }
+    .btn-primary { background: var(--primary); color: #fff; width: 100%; padding: 12px; }
+    .btn-accent { background: var(--accent); color: #052e16; font-weight: 800; }
+    .btn-emerald { background: var(--accent-dark); color: #fff; }
+    .btn-soft-blue { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .btn-soft-emerald { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+    .btn-soft-amber { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
+    .btn-soft-gray { background: #f8fafc; color: #334155; border: 1px solid #cbd5e1; }
+
+    .outbox-pill {
+      background: var(--amber);
+      color: #000;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 999px;
+    }
+
+    /* Sticky Filter Bar */
+    .filter-bar {
+      position: sticky;
+      top: 62px;
+      z-index: 25;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+    }
+    .filter-grid {
+      max-width: 720px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .field-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+    .input, .select, .textarea {
+      width: 100%;
+      font-family: inherit;
+      font-size: 12px;
+      background: #f8fafc;
+      color: var(--text);
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 8px 10px;
+      outline: none;
+    }
+    .input:focus, .select:focus, .textarea:focus {
+      border-color: var(--primary);
+      background: #fff;
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 14px 16px;
+    }
+    .stack > * + * { margin-top: 14px; }
+    .stack-sm > * + * { margin-top: 10px; }
+
+    /* KPI Row */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 8px;
+      text-align: center;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+    }
+    .kpi-num {
+      font-size: 22px;
+      font-weight: 800;
+      line-height: 1.2;
+    }
+    .kpi-label {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 600;
+      margin-top: 3px;
+    }
+
+    /* Hero Call Banner */
+    .hero-card {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      color: #fff;
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.15);
+    }
+    .hero-title { font-size: 14px; font-weight: 800; }
+    .hero-sub { font-size: 11px; color: #cbd5e1; margin-top: 3px; }
+
+    /* Section Headings */
+    .sec-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: #334155;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Lead Cards */
+    .lead-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+      cursor: pointer;
+      transition: border-color 0.15s;
+    }
+    .lead-card:active { transform: scale(0.99); }
+    .lead-card.warning {
+      border-color: #f59e0b;
+      background: #fffbeb;
+    }
+    .card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .badges-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-bottom: 5px;
+    }
+    .badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+    .badge-blue { background: #eff6ff; color: #1d4ed8; }
+    .badge-gray { background: #f1f5f9; color: #334155; }
+    .stage-pill {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--primary);
+      color: #fff;
+      white-space: nowrap;
+    }
+    .lead-name {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .lead-addr {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    .warn-box {
+      margin-top: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #92400e;
+      background: #fef3c7;
+      padding: 6px 10px;
+      border-radius: 8px;
+    }
+    .card-footer {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid #f1f5f9;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .phone-mono {
+      font-family: monospace;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+      direction: ltr;
+    }
+    .note-box {
+      margin-top: 6px;
+      font-size: 11px;
+      color: #475569;
+      background: #f8fafc;
+      padding: 6px 8px;
+      border-radius: 8px;
+    }
+    .empty-box {
+      background: var(--surface);
+      border: 1px dashed #cbd5e1;
+      border-radius: var(--radius);
+      padding: 20px;
+      text-align: center;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+
+    /* Pipeline Pills */
+    .pills-scroll {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+    }
+    .pills-scroll::-webkit-scrollbar { display: none; }
+    .filter-pill {
+      flex-shrink: 0;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: #475569;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .filter-pill.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    /* Settings Card */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+    }
+    .panel-title {
+      font-size: 14px;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+    .panel-desc {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 35;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      box-shadow: 0 -2px 10px rgba(0,0,0,0.05);
+      padding-bottom: env(safe-area-inset-bottom, 6px);
+    }
+    .nav-grid {
+      max-width: 720px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+    }
+    .nav-btn {
+      background: none;
+      border: none;
+      font-family: inherit;
+      padding: 9px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      font-size: 11px;
+      font-weight: 600;
+      color: #94a3b8;
+      cursor: pointer;
+    }
+    .nav-btn.active {
+      color: var(--primary);
+      font-weight: 800;
+    }
+    .nav-icon { font-size: 18px; }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(15, 23, 42, 0.65);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    @media (min-width: 640px) {
+      .modal-backdrop { align-items: center; padding: 16px; }
+    }
+    .modal-sheet {
+      background: var(--surface);
+      width: 100%;
+      max-width: 520px;
+      max-height: 92vh;
+      overflow-y: auto;
+      border-radius: 24px 24px 0 0;
+      padding: 18px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.25);
+    }
+    @media (min-width: 640px) {
+      .modal-sheet { border-radius: 24px; }
+    }
+    .modal-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      border-bottom: 1px solid #f1f5f9;
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+    }
+    .close-btn {
+      background: #f1f5f9;
+      border: none;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .script-box {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      color: #78350f;
+      border-radius: 12px;
+      padding: 10px;
+      font-size: 11px;
+      line-height: 1.6;
+    }
+    .outcome-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+    .outcome-btn {
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 9px 8px;
+      border-radius: 10px;
+      cursor: pointer;
+      text-align: center;
+    }
+    .outcome-btn.green { background: #ecfdf5; border-color: #6ee7b7; color: #065f46; }
+    .outcome-btn.blue { background: #eff6ff; border-color: #93c5fd; color: #1e40af; }
+    .outcome-btn.amber { background: #fffbeb; border-color: #fcd34d; color: #92400e; }
+    .outcome-btn.red { background: #fff1f2; border-color: #fda4af; color: #9f1239; }
+
+    .meeting-box {
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      border-radius: 14px;
+      padding: 12px;
+    }
+    .meeting-box.highlight {
+      box-shadow: 0 0 0 2px var(--accent);
+    }
+
+    @keyframes spin { 100% { transform: rotate(360deg); } }
+    .spinning { display: inline-block; animation: spin 1s linear infinite; }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div>
+        <div class="app-title-row">
+          <span class="app-title">CRM جیبی بیمه عمر</span>
+          <span id="sync-badge" class="sync-badge">حالت محلی</span>
+        </div>
+        <div id="device-label" class="device-sub">آماده کار سریع</div>
+      </div>
+
+      <div class="header-actions">
+        <button onclick="syncNow(true)" id="btn-sync" class="btn btn-dark">
+          <span id="sync-icon">🔄</span>
+          <span>همگام‌سازی</span>
+          <span id="outbox-count" class="outbox-pill hidden">0</span>
+        </button>
+        <button onclick="openAddModal()" class="btn btn-accent">
+          + جدید
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Sticky Global Filters -->
+  <section class="filter-bar">
+    <div class="filter-grid">
+      <div>
+        <label class="field-label">فیلتر شغل (صنف):</label>
+        <select id="filter-industry" onchange="onFilterChange()" class="select">
+          <option value="">همه مشاغل</option>
+          <option value="تولید پلاستیک و نایلون">تولید پلاستیک و نایلون</option>
+          <option value="تولید پوشاک زنانه">تولید پوشاک زنانه</option>
+          <option value="سایر">سایر مشاغل</option>
+        </select>
+      </div>
+      <div>
+        <label class="field-label">فیلتر منطقه (محدوده):</label>
+        <select id="filter-zone" onchange="onFilterChange()" class="select">
+          <option value="">همه مناطق</option>
+        </select>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Content -->
+  <main class="container">
+
+    <!-- TAB 1: TODAY -->
+    <div id="tab-today" class="stack">
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div id="stat-meetings" class="kpi-num" style="color:#059669;">0</div>
+          <div class="kpi-label">جلسات امروز</div>
+        </div>
+        <div class="kpi-card">
+          <div id="stat-followups" class="kpi-num" style="color:#2563eb;">0</div>
+          <div class="kpi-label">پیگیری‌های امروز</div>
+        </div>
+        <div class="kpi-card">
+          <div id="stat-cold" class="kpi-num">0</div>
+          <div class="kpi-label">تماس‌نگرفته</div>
+        </div>
+      </div>
+
+      <div class="hero-card">
+        <div>
+          <div class="hero-title">شروع تماس سرد هدفمند</div>
+          <div class="hero-sub">بر اساس فیلتر «شغل» و «منطقه» انتخابی بالا</div>
+        </div>
+        <button onclick="startNextColdCall()" class="btn btn-accent" style="padding:11px 16px; white-space:nowrap;">
+          📞 نفر بعدی
+        </button>
+      </div>
+
+      <div>
+        <div class="sec-title">🤝 جلسات حضوری امروز و پیش‌رو</div>
+        <div id="list-meetings" class="stack-sm"></div>
+      </div>
+
+      <div>
+        <div class="sec-title">⏰ پیگیری‌های سررسیدشده (امروز و عقب‌افتاده)</div>
+        <div id="list-followups" class="stack-sm"></div>
+      </div>
+    </div>
+
+    <!-- TAB 2: PIPELINE -->
+    <div id="tab-pipeline" class="stack hidden">
+      <div class="pills-scroll" id="pipeline-stage-pills"></div>
+      <div id="list-pipeline" class="stack-sm"></div>
+    </div>
+
+    <!-- TAB 3: BANK -->
+    <div id="tab-bank" class="stack hidden">
+      <div class="panel stack-sm">
+        <input type="text" id="search-input" oninput="renderBank()" class="input"
+          placeholder="جستجو بر اساس نام، موبایل، محله یا یادداشت..." />
+        <select id="filter-bank-stage" onchange="renderBank()" class="select">
+          <option value="">همه وضعیت‌ها</option>
+          <option value="تماس نگرفته">تماس نگرفته</option>
+          <option value="جواب نداد">جواب نداد</option>
+          <option value="هفته بعد">هفته بعد</option>
+          <option value="ارسال مدارک">ارسال مدارک</option>
+          <option value="جلسه حضوری">جلسه حضوری</option>
+          <option value="در انتظار تصمیم">در انتظار تصمیم</option>
+          <option value="موفق">موفق (صدور)</option>
+          <option value="رد شده">رد شده (بایگانی)</option>
+        </select>
+      </div>
+      <div id="bank-count-label" style="font-size:11px; color:#64748b;">در حال بارگذاری...</div>
+      <div id="list-bank" class="stack-sm"></div>
+    </div>
+
+    <!-- TAB 4: SETTINGS & SYNC -->
+    <div id="tab-settings" class="stack hidden">
+      <div class="panel stack-sm">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <div class="panel-title">☁️ اتصال ابری به گوگل شیت</div>
+          <span id="last-sync-time" style="font-size:10px; color:#64748b;">همگام‌سازی نشده</span>
+        </div>
+        <p class="panel-desc">
+          لینک <b>Web app URL</b> گوگل شیت را وارد کنید تا گوشی اندروید و لپ‌تاپ ویندوز هماهنگ شوند.
+        </p>
+        <div>
+          <label class="field-label">آدرس Web App URL:</label>
+          <input type="url" id="input-webapp-url" dir="ltr" class="input" style="text-align:left;"
+            placeholder="https://script.google.com/macros/s/.../exec" />
+        </div>
+        <div class="grid-2">
+          <div>
+            <label class="field-label">نام این دستگاه:</label>
+            <select id="input-device-name" class="select">
+              <option value="android">گوشی اندروید</option>
+              <option value="windows">لپ‌تاپ ویندوز</option>
+            </select>
+          </div>
+          <div style="display:flex; align-items:flex-end;">
+            <button onclick="saveCloudConfig()" class="btn btn-primary" style="padding:9px;">
+              ذخیره و اتصال
+            </button>
+          </div>
+        </div>
+        <div class="grid-2">
+          <button onclick="pushAllLocalToCloud()" class="btn btn-soft-blue">
+            ⬆️ ارسال همه به شیت
+          </button>
+          <button onclick="pullFullFromCloud()" class="btn btn-soft-emerald">
+            ⬇️ دریافت کامل از شیت
+          </button>
+        </div>
+      </div>
+
+      <div class="panel stack-sm">
+        <div class="panel-title">📊 ورود و خروج فایل اکسل (.xlsx)</div>
+        <p class="panel-desc">
+          محدوده/منطقه به صورت خودکار از ستون <b>آدرس</b> استخراج می‌شود.
+        </p>
+        <label style="display:flex; align-items:center; gap:8px; font-size:11px; background:#f8fafc; padding:8px; border-radius:10px; border:1px solid #e2e8f0;">
+          <input type="checkbox" id="chk-overwrite-import" checked />
+          <span>به‌روزرسانی منطقه و آدرسِ رکوردهای تکراری با فایل جدید</span>
+        </label>
+        <label class="btn btn-emerald" style="width:100%; padding:12px;">
+          📥 انتخاب و ایمپورت فایل اکسل (.xlsx)
+          <input type="file" id="excel-file-input" accept=".xlsx,.xls,.csv" onchange="handleExcelImport(event)" class="hidden" />
+        </label>
+        <div id="import-progress" class="hidden" style="font-size:12px; color:#1d4ed8; background:#eff6ff; padding:8px; border-radius:10px; text-align:center;"></div>
+        <div class="grid-2">
+          <button onclick="rebuildZonesFromExistingAddresses()" class="btn btn-soft-amber">
+            🔄 اصلاح مناطق از آدرس‌ها
+          </button>
+          <button onclick="exportToExcel()" class="btn btn-soft-gray">
+            📤 دانلود بکاپ اکسل
+          </button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">📈 آمار کلی قیف فروش</div>
+        <div id="summary-stats-box" style="font-size:12px; color:#475569; line-height:1.8;"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Bottom Navigation -->
+  <nav class="bottom-nav">
+    <div class="nav-grid">
+      <button onclick="switchTab('today')" id="nav-today" class="nav-btn active">
+        <span class="nav-icon">🏠</span>
+        <span>امروز من</span>
+      </button>
+      <button onclick="switchTab('pipeline')" id="nav-pipeline" class="nav-btn">
+        <span class="nav-icon">🎯</span>
+        <span>قیف گرم</span>
+      </button>
+      <button onclick="switchTab('bank')" id="nav-bank" class="nav-btn">
+        <span class="nav-icon">🗂️</span>
+        <span>بانک سرنخ‌ها</span>
+      </button>
+      <button onclick="switchTab('settings')" id="nav-settings" class="nav-btn">
+        <span class="nav-icon">⚙️</span>
+        <span>ابری و اکسل</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ACTION MODAL -->
+  <div id="action-modal" class="modal-backdrop hidden">
+    <div class="modal-sheet stack-sm">
+      <div class="modal-head">
+        <div>
+          <div class="badges-row">
+            <span id="modal-industry-badge" class="badge badge-blue"></span>
+            <span id="modal-zone-badge" class="badge badge-gray"></span>
+          </div>
+          <div id="modal-name" class="lead-name"></div>
+          <div id="modal-address" class="lead-addr"></div>
+        </div>
+        <button onclick="closeActionModal()" class="close-btn">✕</button>
+      </div>
+
+      <div id="modal-script-box" class="script-box"></div>
+
+      <div class="grid-2">
+        <a id="modal-call-link" href="#" onclick="markCallStarted()" class="btn btn-emerald" style="padding:11px;">
+          <span>📞 تماس</span>
+          <span id="modal-phone-text" dir="ltr" style="font-family:monospace;"></span>
+        </a>
+        <a id="modal-wa-link" href="#" target="_blank" class="btn btn-soft-emerald" style="padding:11px;">
+          <span>💬 پیام واتساپ</span>
+        </a>
+      </div>
+
+      <div>
+        <label class="field-label">ثبت سریع نتیجه تماس:</label>
+        <div class="outcome-grid">
+          <button type="button" onclick="selectOutcome('جواب نداد', 2, '16:30')" class="outcome-btn">📵 جواب نداد (+۲ روز)</button>
+          <button type="button" onclick="selectOutcome('هفته بعد', 7, '10:00')" class="outcome-btn">📅 هفته بعد (+۷ روز)</button>
+          <button type="button" onclick="selectOutcome('ارسال مدارک', 2, '11:00')" class="outcome-btn blue">📄 ارسال مدارک</button>
+          <button type="button" onclick="selectOutcome('جلسه حضوری', 1, '10:30')" class="outcome-btn green">🤝 ست کردن جلسه</button>
+          <button type="button" onclick="selectOutcome('در انتظار تصمیم', 3, '11:00')" class="outcome-btn amber">⏳ مشورت / تصمیم</button>
+          <button type="button" onclick="selectOutcome('رد شده', 0, '')" class="outcome-btn red">⛔ نخواست (بایگانی)</button>
+        </div>
+      </div>
+
+      <div id="meeting-extra-fields" class="meeting-box stack-sm">
+        <div style="font-size:11px; font-weight:800; color:#065f46;">📋 اطلاعات ضروری جلسه و جدول بیمه عمر:</div>
+        <div class="grid-2">
+          <div>
+            <label class="field-label">سن یا سال تولد:</label>
+            <input type="text" id="modal-birth" class="input" placeholder="مثلاً: 1362 یا 43 ساله" />
+          </div>
+          <div>
+            <label class="field-label">مرحله فعلی:</label>
+            <select id="modal-stage" onchange="toggleMeetingHighlight()" class="select">
+              <option value="تماس نگرفته">تماس نگرفته</option>
+              <option value="جواب نداد">جواب نداد</option>
+              <option value="هفته بعد">هفته بعد</option>
+              <option value="ارسال مدارک">ارسال مدارک</option>
+              <option value="جلسه حضوری">جلسه حضوری</option>
+              <option value="در انتظار تصمیم">در انتظار تصمیم</option>
+              <option value="موفق">موفق (صدور)</option>
+              <option value="رد شده">رد شده (بایگانی)</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="field-label">آدرس دقیق جلسه:</label>
+          <input type="text" id="modal-exact-address" class="input" placeholder="خیابان، کوچه، پلاک..." />
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <label class="field-label">تاریخ پیگیری بعدی:</label>
+          <input type="date" id="modal-next-date" dir="ltr" class="input" />
+        </div>
+        <div>
+          <label class="field-label">ساعت:</label>
+          <input type="time" id="modal-next-time" dir="ltr" class="input" />
+        </div>
+      </div>
+
+      <div>
+        <label class="field-label">یادداشت مکالمه:</label>
+        <textarea id="modal-note" rows="2" class="textarea" placeholder="خلاصه صحبت مشتری..."></textarea>
+      </div>
+
+      <div class="grid-2">
+        <button onclick="saveActionModal(false)" class="btn btn-primary">💾 ذخیره</button>
+        <button onclick="saveActionModal(true)" class="btn btn-emerald" style="padding:12px;">ذخیره و نفر بعدی ⏭️</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD MODAL -->
+  <div id="add-modal" class="modal-backdrop hidden">
+    <div class="modal-sheet stack-sm">
+      <div class="modal-head">
+        <div class="panel-title">➕ افزودن مخاطب جدید</div>
+        <button onclick="closeAddModal()" class="close-btn">✕</button>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <label class="field-label">نام و نام خانوادگی *</label>
+          <input type="text" id="add-name" class="input" />
+        </div>
+        <div>
+          <label class="field-label">شماره موبایل *</label>
+          <input type="tel" id="add-phone" dir="ltr" placeholder="0912..." class="input" />
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <label class="field-label">شغل (صنف)</label>
+          <select id="add-industry" class="select">
+            <option value="تولید پلاستیک و نایلون">تولید پلاستیک و نایلون</option>
+            <option value="تولید پوشاک زنانه">تولید پوشاک زنانه</option>
+            <option value="سایر">سایر</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label">منطقه / محله</label>
+          <input type="text" id="add-zone" placeholder="مثلاً: تهران - یافت‌آباد" class="input" />
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <label class="field-label">سن یا سال تولد</label>
+          <input type="text" id="add-birth" placeholder="مثلاً: 1365" class="input" />
+        </div>
+        <div>
+          <label class="field-label">وضعیت اولیه</label>
+          <select id="add-stage" class="select">
+            <option value="تماس نگرفته">تماس نگرفته</option>
+            <option value="ارسال مدارک">ارسال مدارک</option>
+            <option value="جلسه حضوری">جلسه حضوری</option>
+            <option value="در انتظار تصمیم">در انتظار تصمیم</option>
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <label class="field-label">آدرس / توضیحات</label>
+        <input type="text" id="add-address" class="input" placeholder="آدرس کارگاه یا معرف..." />
+      </div>
+
+      <button onclick="saveNewLead()" class="btn btn-emerald" style="width:100%; padding:12px;">
+        ثبت مخاطب جدید
+      </button>
+    </div>
+  </div>
+
+  <script>
+    (function initPWA() {
+      const manifest = {
+        name: "CRM جیبی بیمه عمر",
+        short_name: "CRM بیمه",
+        start_url: ".",
+        display: "standalone",
+        background_color: "#0f172a",
+        theme_color: "#0f172a",
+        dir: "rtl",
+        lang: "fa",
+        icons: [{
+          src: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect width='192' height='192' rx='40' fill='%230f172a'/><text x='96' y='125' font-size='96' text-anchor='middle' fill='%2310b981'>🛡️</text></svg>",
+          sizes: "192x192",
+          type: "image/svg+xml"
+        }]
+      };
+      const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+      document.getElementById('pwa-manifest').setAttribute('href', URL.createObjectURL(blob));
+    })();
+
+    const db = new Dexie('LifeInsuranceCRM_DB');
+    db.version(1).stores({
+      leads: 'id, code, name, phone, industry, zone, stage, nextDate, updatedAt',
+      outbox: 'id, updatedAt'
+    });
+
+    let currentLeadId = null;
+    let currentPipelineStage = 'جلسه حضوری';
+    let callWasClicked = false;
+
+    const STAGES = ['جلسه حضوری', 'ارسال مدارک', 'در انتظار تصمیم', 'هفته بعد', 'جواب نداد', 'موفق', 'رد شده'];
+
+    function cleanZoneSegment(seg) {
+      return String(seg || '')
+        .replace(/^(بخش|دهستان|روستای|روستا|شهر جدید|شهر|شهرک صنعتی|ناحیه صنعتی|شهرستان)\s+/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function extractZoneFromAddress(rawAddress) {
+      const addr = String(rawAddress || '').trim();
+      if (!addr) return 'نامشخص';
+      const parts = addr.split(/\s*[-–—،,]\s*/).map(p => p.trim()).filter(Boolean);
+      if (parts.length === 0) return 'نامشخص';
+      const meaningful = parts.filter(p => p !== 'بخش مرکزی' && p !== 'مرکزی');
+      const list = meaningful.length > 0 ? meaningful : parts;
+      if (list.length === 1) return cleanZoneSegment(list[0]) || 'نامشخص';
+
+      const first = cleanZoneSegment(list[0]);
+      const last = cleanZoneSegment(list[list.length - 1]);
+      if (!first && !last) return 'نامشخص';
+      if (first === last || !last) return first;
+      if (!first) return last;
+      if (list.length >= 3 && list[0].startsWith('دهستان')) {
+        const mid = cleanZoneSegment(list[1]);
+        if (mid && mid !== last) return `${mid} - ${last}`;
+      }
+      return `${first} - ${last}`;
+    }
+
+    function getTodayYMD() {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    }
+
+    function addDaysYMD(days) {
+      const d = new Date();
+      d.setDate(d.getDate() + Number(days || 0));
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function normalizePhone(raw) {
+      let s = String(raw || '').replace(/[^\d]/g, '');
+      if (s.startsWith('98') && s.length === 12) s = '0' + s.slice(2);
+      if (s.length === 10 && s.startsWith('9')) s = '0' + s;
+      return s;
+    }
+
+    function normalizeIndustry(raw) {
+      const t = String(raw || '').trim();
+      if (t.includes('پلاستیک') || t.includes('نایلون') || t.includes('ملامین')) return 'تولید پلاستیک و نایلون';
+      if (t.includes('پوشاک')) return 'تولید پوشاک زنانه';
+      return t || 'سایر';
+    }
+
+    function detectDefaultDevice() {
+      const ua = navigator.userAgent.toLowerCase();
+      return ua.includes('android') || ua.includes('iphone') ? 'android' : 'windows';
+    }
+
+    function getCloudConfig() {
+      return {
+        webAppUrl: localStorage.getItem('crm_webapp_url') || '',
+        device: localStorage.getItem('crm_device_name') || detectDefaultDevice(),
+        lastSync: localStorage.getItem('crm_last_sync') || ''
+      };
+    }
+
+    function updateDeviceUI() {
+      const cfg = getCloudConfig();
+      document.getElementById('input-webapp-url').value = cfg.webAppUrl;
+      document.getElementById('input-device-name').value = cfg.device;
+      document.getElementById('device-label').textContent =
+        `دستگاه: ${cfg.device === 'android' ? 'گوشی اندروید' : 'لپ‌تاپ ویندوز'}`;
+      if (cfg.lastSync) {
+        document.getElementById('last-sync-time').textContent = 'آخرین همگام‌سازی: ' + new Date(cfg.lastSync).toLocaleTimeString('fa-IR');
+      }
+      const badge = document.getElementById('sync-badge');
+      if (cfg.webAppUrl) {
+        badge.textContent = 'متصل به شیت';
+        badge.classList.add('connected');
+      } else {
+        badge.textContent = 'حالت محلی';
+        badge.classList.remove('connected');
+      }
+    }
+
+    async function updateOutboxBadge() {
+      const count = await db.outbox.count();
+      const el = document.getElementById('outbox-count');
+      if (count > 0) {
+        el.textContent = count;
+        el.classList.remove('hidden');
+      } else {
+        el.classList.add('hidden');
+      }
+    }
+
+    async function saveCloudConfig() {
+      const url = document.getElementById('input-webapp-url').value.trim();
+      const device = document.getElementById('input-device-name').value;
+      localStorage.setItem('crm_webapp_url', url);
+      localStorage.setItem('crm_device_name', device);
+      updateDeviceUI();
+      if (!url) return alert('آدرس Web App URL خالی است.');
+      await syncNow(true);
+    }
+
+    async function queueForSync(leadObj, incrementTouch = false) {
+      const cfg = getCloudConfig();
+      const payload = Object.assign({}, leadObj, {
+        _incrementTouch: incrementTouch,
+        sourceDevice: cfg.device,
+        updatedAt: new Date().toISOString()
+      });
+      await db.outbox.put(payload);
+      await updateOutboxBadge();
+      if (cfg.webAppUrl && navigator.onLine) syncNow(false);
+    }
+
+    async function syncNow(showAlert = false) {
+      const cfg = getCloudConfig();
+      if (!cfg.webAppUrl) {
+        if (showAlert) alert('ابتدا در تب «ابری و اکسل» لینک Web App URL گوگل شیت را وارد کنید.');
+        return;
+      }
+      if (!navigator.onLine) {
+        if (showAlert) alert('اینترنت در دسترس نیست. تغییرات در صف آفلاین ذخیره شده‌اند.');
+        return;
+      }
+
+      const icon = document.getElementById('sync-icon');
+      icon.classList.add('spinning');
+
+      try {
+        const pending = await db.outbox.toArray();
+        if (pending.length > 0) {
+          const resPost = await fetch(cfg.webAppUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ device: cfg.device, items: pending })
+          });
+          const postJson = await resPost.json();
+          if (postJson.ok) {
+            await db.outbox.clear();
+            await updateOutboxBadge();
+          } else {
+            throw new Error(postJson.error || 'خطا در ارسال به شیت');
+          }
+        }
+
+        const since = localStorage.getItem('crm_last_sync') || '';
+        const pullUrl = since ? `${cfg.webAppUrl}?since=${encodeURIComponent(since)}` : cfg.webAppUrl;
+        const resGet = await fetch(pullUrl);
+        const getJson = await resGet.json();
+
+        if (getJson.ok && Array.isArray(getJson.data)) {
+          if (getJson.data.length > 0) {
+            const cleaned = getJson.data.map(item => {
+              const addr = String(item.address || '').trim();
+              let z = String(item.zone || '').trim();
+              if (!z || z === 'نامشخص') {
+                z = extractZoneFromAddress(addr);
+              }
+              return {
+                id: String(item.id),
+                code: item.code || '',
+                name: item.name || 'بدون نام',
+                phone: normalizePhone(item.phone),
+                industry: normalizeIndustry(item.industry),
+                zone: z,
+                address: addr,
+                stage: String(item.stage || 'تماس نگرفته').trim(),
+                nextDate: String(item.nextDate || '').trim(),
+                nextTime: String(item.nextTime || '').trim(),
+                birthYear: String(item.birthYear || '').trim(),
+                touchCount: Number(item.touchCount || 0),
+                lastNote: String(item.lastNote || '').trim(),
+                updatedAt: item.updatedAt || new Date().toISOString(),
+                sourceDevice: item.sourceDevice || ''
+              };
+            });
+            await db.leads.bulkPut(cleaned);
+          }
+          if (getJson.serverTime) localStorage.setItem('crm_last_sync', getJson.serverTime);
+          updateDeviceUI();
+          await refreshAllViews();
+          if (showAlert) alert(`همگام‌سازی موفق انجام شد. (${getJson.data.length} رکورد به‌روزرسانی شد)`);
+        } else {
+          throw new Error(getJson.error || 'خطا در دریافت از شیت');
+        }
+      } catch (err) {
+        if (showAlert) alert('خطا در اتصال به گوگل شیت (فیلترشکن را بررسی کنید):\n' + err.message);
+      } finally {
+        icon.classList.remove('spinning');
+      }
+    }
+
+    async function pushAllLocalToCloud() {
+      const cfg = getCloudConfig();
+      if (!cfg.webAppUrl) return alert('ابتدا Web App URL را وارد کنید.');
+      const all = await db.leads.toArray();
+      if (!all.length) return alert('لیست محلی خالی است.');
+      if (!confirm(`آیا همه ${all.length} رکورد به گوگل شیت ارسال شوند؟`)) return;
+
+      const chunkSize = 300;
+      for (let i = 0; i < all.length; i += chunkSize) {
+        const chunk = all.slice(i, i + chunkSize);
+        await fetch(cfg.webAppUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ device: cfg.device, items: chunk })
+        });
+      }
+      alert('ارسال دسته‌ای با موفقیت انجام شد.');
+      await syncNow(false);
+    }
+
+    async function pullFullFromCloud() {
+      localStorage.removeItem('crm_last_sync');
+      await syncNow(true);
+    }
+
+    async function rebuildZonesFromExistingAddresses() {
+      const all = await db.leads.toArray();
+      if (!all.length) return alert('هیچ رکوردی در حافظه وجود ندارد.');
+      const nowIso = new Date().toISOString();
+      let updatedCount = 0;
+      const updatedItems = all.map(item => {
+        const extracted = extractZoneFromAddress(item.address);
+        if (extracted && extracted !== 'نامشخص' && item.zone !== extracted) {
+          updatedCount++;
+          return Object.assign({}, item, { zone: extracted, updatedAt: nowIso });
+        }
+        return item;
+      });
+      await db.leads.bulkPut(updatedItems);
+      await refreshAllViews();
+      alert(`✅ استخراج مناطق انجام شد. (${updatedCount} رکورد اصلاح شد)`);
+    }
+
+    async function handleExcelImport(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const prog = document.getElementById('import-progress');
+      prog.classList.remove('hidden');
+      prog.textContent = 'در حال خواندن فایل اکسل...';
+      const overwriteExisting = document.getElementById('chk-overwrite-import').checked;
+
+      try {
+        const data = await file.arrayBuffer();
+        const workbook = XLSX.read(data, { type: 'array' });
+        const rows = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], { defval: '' });
+
+        const existing = await db.leads.toArray();
+        const phoneToExisting = new Map();
+        existing.forEach(x => {
+          const p = normalizePhone(x.phone);
+          if (p) phoneToExisting.set(p, x);
+        });
+
+        const toSave = [];
+        let addedCount = 0, updatedCount = 0, skippedDuplicates = 0;
+        const nowIso = new Date().toISOString();
+        const seenInThisFile = new Set();
+
+        rows.forEach((r, idx) => {
+          const name = String(r['نام'] || r['name'] || '').trim();
+          const phone = normalizePhone(r['موبایل'] || r['phone'] || r['تلفن'] || '');
+          if (!name && !phone) return;
+          if (phone) {
+            if (seenInThisFile.has(phone)) { skippedDuplicates++; return; }
+            seenInThisFile.add(phone);
+          }
+
+          const code = String(r['ردیف'] || r['کد'] || r['code'] || (idx + 1)).trim();
+          const rawIndustry = r['عنوان پروانه'] || r['شغل'] || r['صنف'] || r['industry'] || '';
+          const fullAddr = String(r['آدرس'] || r['address'] || '').trim();
+          let zone = String(r['منطقه'] || r['zone'] || '').trim();
+          if (!zone || zone === 'نامشخص') zone = extractZoneFromAddress(fullAddr);
+
+          const prev = phone ? phoneToExisting.get(phone) : null;
+          if (prev) {
+            if (overwriteExisting) {
+              toSave.push(Object.assign({}, prev, {
+                code: code || prev.code,
+                name: name || prev.name,
+                industry: normalizeIndustry(rawIndustry) || prev.industry,
+                zone: zone || prev.zone,
+                address: fullAddr || prev.address,
+                updatedAt: nowIso,
+                sourceDevice: getCloudConfig().device
+              }));
+              updatedCount++;
+            } else {
+              skippedDuplicates++;
+            }
+            return;
+          }
+
+          toSave.push({
+            id: `LEAD-${code}-${phone || idx}-${Math.floor(Math.random() * 1000)}`,
+            code,
+            name: name || 'بدون نام',
+            phone,
+            industry: normalizeIndustry(rawIndustry),
+            zone,
+            address: fullAddr,
+            stage: String(r['مرحله'] || r['stage'] || 'تماس نگرفته').trim(),
+            nextDate: String(r['nextDate'] || '').trim(),
+            nextTime: String(r['nextTime'] || '').trim(),
+            birthYear: String(r['متولد'] || r['birthYear'] || '').trim(),
+            touchCount: Number(r['touchCount'] || 0),
+            lastNote: String(r['یادداشت'] || r['lastNote'] || '').trim(),
+            updatedAt: nowIso,
+            sourceDevice: getCloudConfig().device
+          });
+          addedCount++;
+        });
+
+        if (toSave.length > 0) await db.leads.bulkPut(toSave);
+        prog.textContent = `✅ ${addedCount} رکورد جدید اضافه شد، ${updatedCount} رکورد به‌روزرسانی شد.`;
+        await refreshAllViews();
+      } catch (err) {
+        prog.textContent = '❌ خطا: ' + err.message;
+      } finally {
+        event.target.value = '';
+      }
+    }
+
+    async function exportToExcel() {
+      const all = await db.leads.toArray();
+      if (!all.length) return alert('داده‌ای وجود ندارد.');
+      const formatted = all.map(item => ({
+        'شناسه': item.id,
+        'ردیف': item.code,
+        'نام': item.name,
+        'موبایل': item.phone,
+        'شغل': item.industry,
+        'منطقه': item.zone,
+        'آدرس': item.address,
+        'مرحله قیف': item.stage,
+        'تاریخ پیگیری بعدی': item.nextDate,
+        'ساعت': item.nextTime,
+        'سن / سال تولد': item.birthYear,
+        'تعداد پیگیری': item.touchCount,
+        'آخرین یادداشت': item.lastNote
+      }));
+      const ws = XLSX.utils.json_to_sheet(formatted);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'CRM_Leads');
+      XLSX.writeFile(wb, `LifeInsurance_CRM_${getTodayYMD()}.xlsx`);
+    }
+
+    async function populateZoneFilter() {
+      const all = await db.leads.toArray();
+      const zoneCounts = {};
+      all.forEach(x => {
+        const z = String(x.zone || '').trim();
+        if (z) zoneCounts[z] = (zoneCounts[z] || 0) + 1;
+      });
+      const zones = Object.keys(zoneCounts).sort((a, b) => a.localeCompare(b, 'fa'));
+      const select = document.getElementById('filter-zone');
+      const currentVal = select.value;
+      select.innerHTML = `<option value="">همه مناطق (${zones.length} محدوده)</option>`;
+      zones.forEach(z => {
+        const opt = document.createElement('option');
+        opt.value = z;
+        opt.textContent = `${z} (${zoneCounts[z]})`;
+        select.appendChild(opt);
+      });
+      if (zones.includes(currentVal)) select.value = currentVal;
+    }
+
+    function getActiveFilters() {
+      return {
+        industry: document.getElementById('filter-industry').value,
+        zone: document.getElementById('filter-zone').value
+      };
+    }
+
+    function matchesGlobalFilters(item, filters) {
+      if (filters.industry && item.industry !== filters.industry) return false;
+      if (filters.zone && item.zone !== filters.zone) return false;
+      return true;
+    }
+
+    async function onFilterChange() { await refreshAllViews(); }
+
+    async function refreshAllViews() {
+      await populateZoneFilter();
+      await renderToday();
+      await renderPipeline();
+      await renderBank();
+      await renderSummaryStats();
+    }
+
+    function createLeadCardHTML(item) {
+      const isMeeting = item.stage === 'جلسه حضوری';
+      const missingInfo = isMeeting && (!item.birthYear || !item.address || item.address.length < 10);
+      return `
+        <div onclick="openActionModal('${item.id}')" class="lead-card ${missingInfo ? 'warning' : ''}">
+          <div class="card-top">
+            <div>
+              <div class="badges-row">
+                <span class="badge badge-blue">${item.industry || 'نامشخص'}</span>
+                <span class="badge badge-gray">📍 ${item.zone || 'بدون منطقه'}</span>
+              </div>
+              <div class="lead-name">${item.name}</div>
+            </div>
+            <span class="stage-pill">${item.stage}</span>
+          </div>
+          ${item.address ? `<div class="lead-addr">${item.address}</div>` : ''}
+          ${missingInfo ? `<div class="warn-box">⚠️ تکمیل نشده برای جلسه: ${!item.birthYear ? 'سن/تولد' : ''} ${(!item.birthYear && (!item.address || item.address.length < 10)) ? 'و' : ''} ${(!item.address || item.address.length < 10) ? 'آدرس دقیق' : ''}</div>` : ''}
+          <div class="card-footer">
+            <span>${item.nextDate ? `🗓️ ${item.nextDate} ${item.nextTime || ''}` : 'بدون تاریخ بعدی'}</span>
+            <span class="phone-mono">${item.phone || ''}</span>
+          </div>
+          ${item.lastNote ? `<div class="note-box">📝 ${item.lastNote}</div>` : ''}
+        </div>
+      `;
+    }
+
+    async function renderToday() {
+      const filters = getActiveFilters();
+      const today = getTodayYMD();
+      const all = (await db.leads.toArray()).filter(x => matchesGlobalFilters(x, filters));
+      const meetings = all.filter(x => x.stage === 'جلسه حضوری');
+      const dueFollowups = all.filter(x => x.stage !== 'جلسه حضوری' && x.stage !== 'رد شده' && x.stage !== 'موفق' && x.nextDate && x.nextDate <= today);
+      const coldCount = all.filter(x => x.stage === 'تماس نگرفته').length;
+
+      document.getElementById('stat-meetings').textContent = meetings.length;
+      document.getElementById('stat-followups').textContent = dueFollowups.length;
+      document.getElementById('stat-cold').textContent = coldCount;
+
+      document.getElementById('list-meetings').innerHTML = meetings.length
+        ? meetings.map(createLeadCardHTML).join('')
+        : '<div class="empty-box">جلسه‌ای در این فیلتر ثبت نشده است.</div>';
+
+      document.getElementById('list-followups').innerHTML = dueFollowups.length
+        ? dueFollowups.map(createLeadCardHTML).join('')
+        : '<div class="empty-box">پیگیری سررسیدشده‌ای برای امروز ندارید.</div>';
+    }
+
+    async function renderPipeline() {
+      const filters = getActiveFilters();
+      const all = (await db.leads.toArray()).filter(x => matchesGlobalFilters(x, filters));
+      document.getElementById('pipeline-stage-pills').innerHTML = STAGES.map(st => {
+        const cnt = all.filter(x => x.stage === st).length;
+        return `<button onclick="selectPipelineStage('${st}')" class="filter-pill ${st === currentPipelineStage ? 'active' : ''}">${st} (${cnt})</button>`;
+      }).join('');
+
+      const filtered = all.filter(x => x.stage === currentPipelineStage);
+      document.getElementById('list-pipeline').innerHTML = filtered.length
+        ? filtered.map(createLeadCardHTML).join('')
+        : `<div class="empty-box">موردی در مرحله «${currentPipelineStage}» وجود ندارد.</div>`;
+    }
+
+    function selectPipelineStage(st) { currentPipelineStage = st; renderPipeline(); }
+
+    async function renderBank() {
+      const filters = getActiveFilters();
+      const q = document.getElementById('search-input').value.trim().toLowerCase();
+      const stFilter = document.getElementById('filter-bank-stage').value;
+
+      let all = (await db.leads.toArray()).filter(x => matchesGlobalFilters(x, filters));
+      if (stFilter) all = all.filter(x => x.stage === stFilter);
+      if (q) {
+        all = all.filter(x =>
+          (x.name && x.name.toLowerCase().includes(q)) ||
+          (x.phone && x.phone.includes(q)) ||
+          (x.zone && x.zone.toLowerCase().includes(q)) ||
+          (x.address && x.address.toLowerCase().includes(q)) ||
+          (x.lastNote && x.lastNote.toLowerCase().includes(q))
+        );
+      }
+
+      document.getElementById('bank-count-label').textContent = `نمایش ${Math.min(all.length, 60)} از ${all.length} رکورد منطبق`;
+      document.getElementById('list-bank').innerHTML = all.slice(0, 60).map(createLeadCardHTML).join('');
+    }
+
+    async function renderSummaryStats() {
+      const all = await db.leads.toArray();
+      const byStage = {};
+      all.forEach(x => { byStage[x.stage] = (byStage[x.stage] || 0) + 1; });
+      document.getElementById('summary-stats-box').innerHTML = `
+        <div>کل رکوردهای ذخیره‌شده: <b>${all.length}</b></div>
+        ${Object.entries(byStage).map(([k, v]) => `<div>• ${k}: <b>${v}</b> نفر</div>`).join('')}
+      `;
+    }
+
+    async function startNextColdCall() {
+      const filters = getActiveFilters();
+      const all = (await db.leads.toArray()).filter(x => matchesGlobalFilters(x, filters) && x.stage === 'تماس نگرفته');
+      if (!all.length) return alert('در این شغل و منطقه، سرنخ «تماس نگرفته» باقی نمانده است.');
+      openActionModal(all[0].id);
+    }
+
+    async function openActionModal(id) {
+      const item = await db.leads.get(id);
+      if (!item) return;
+      currentLeadId = id;
+      callWasClicked = false;
+
+      document.getElementById('modal-industry-badge').textContent = item.industry || 'عمومی';
+      document.getElementById('modal-zone-badge').textContent = item.zone || 'بدون منطقه';
+      document.getElementById('modal-name').textContent = item.name;
+      document.getElementById('modal-address').textContent = item.address || 'آدرس ثبت نشده';
+      document.getElementById('modal-phone-text').textContent = item.phone || '';
+
+      const callLink = document.getElementById('modal-call-link');
+      const waLink = document.getElementById('modal-wa-link');
+      if (item.phone) {
+        callLink.href = `tel:${item.phone}`;
+        const intlPhone = item.phone.startsWith('0') ? '98' + item.phone.slice(1) : item.phone;
+        const waMsg = encodeURIComponent(`سلام جناب/سرکار ${item.name}، وقت بخیر. در خصوص مشاوره طرح بیمه عمر ویژه فعالان ${item.industry} تماس گرفتم.`);
+        waLink.href = `https://wa.me/${intlPhone}?text=${waMsg}`;
+      }
+
+      const scriptBox = document.getElementById('modal-script-box');
+      if (item.industry.includes('پلاستیک')) {
+        scriptBox.innerHTML = '💡 <b>قلاب مکالمه (پلاستیک و نایلون):</b> بیمه مسئولیت فقط خسارت کارگر را می‌دهد و خودِ کارفرما در برابر حوادث و ازکارافتادگی پوشش ندارد. طرح ترکیبی پوشش حوادث + صندوق بازنشستگی برای مدیران تولیدی منطقه داریم...';
+      } else if (item.industry.includes('پوشاک')) {
+        scriptBox.innerHTML = '💡 <b>قلاب مکالمه (تولید پوشاک زنانه):</b> در بازار پوشاک با نوسان‌های فصلی و چک‌ها، داشتن یک صندوق ذخیره شخصی مصون از ریسک کسب‌وکار + پوشش هزینه‌های پزشکی حیاتی است...';
+      } else {
+        scriptBox.innerHTML = '💡 <b>قلاب مکالمه:</b> هدف تماس اول گرفتن اجازه یک جلسه ۱۰ دقیقه‌ای برای ارائه جدول متناسب با سن و شرایط مالی است.';
+      }
+
+      document.getElementById('modal-stage').value = item.stage || 'تماس نگرفته';
+      document.getElementById('modal-birth').value = item.birthYear || '';
+      document.getElementById('modal-exact-address').value = item.address || '';
+      document.getElementById('modal-next-date').value = item.nextDate || '';
+      document.getElementById('modal-next-time').value = item.nextTime || '';
+      document.getElementById('modal-note').value = item.lastNote || '';
+
+      toggleMeetingHighlight();
+      document.getElementById('action-modal').classList.remove('hidden');
+    }
+
+    function closeActionModal() { document.getElementById('action-modal').classList.add('hidden'); currentLeadId = null; }
+    function markCallStarted() { callWasClicked = true; }
+
+    function selectOutcome(stage, addDays, defaultTime) {
+      document.getElementById('modal-stage').value = stage;
+      if (addDays > 0) {
+        document.getElementById('modal-next-date').value = addDaysYMD(addDays);
+        if (defaultTime) document.getElementById('modal-next-time').value = defaultTime;
+      } else {
+        document.getElementById('modal-next-date').value = '';
+        document.getElementById('modal-next-time').value = '';
+      }
+      toggleMeetingHighlight();
+      if (stage === 'جلسه حضوری') document.getElementById('modal-birth').focus();
+    }
+
+    function toggleMeetingHighlight() {
+      const st = document.getElementById('modal-stage').value;
+      document.getElementById('meeting-extra-fields').classList.toggle('highlight', st === 'جلسه حضوری');
+    }
+
+    async function saveActionModal(goNext = false) {
+      if (!currentLeadId) return;
+      const item = await db.leads.get(currentLeadId);
+      if (!item) return;
+
+      const stage = document.getElementById('modal-stage').value;
+      const updated = Object.assign({}, item, {
+        stage,
+        birthYear: document.getElementById('modal-birth').value.trim(),
+        address: document.getElementById('modal-exact-address').value.trim(),
+        nextDate: document.getElementById('modal-next-date').value,
+        nextTime: document.getElementById('modal-next-time').value,
+        lastNote: document.getElementById('modal-note').value.trim(),
+        touchCount: Number(item.touchCount || 0) + (callWasClicked || stage !== item.stage ? 1 : 0),
+        updatedAt: new Date().toISOString(),
+        sourceDevice: getCloudConfig().device
+      });
+
+      await db.leads.put(updated);
+      await queueForSync(updated, callWasClicked);
+      closeActionModal();
+      await refreshAllViews();
+      if (goNext) await startNextColdCall();
+    }
+
+    function openAddModal() {
+      const filters = getActiveFilters();
+      if (filters.industry) document.getElementById('add-industry').value = filters.industry;
+      if (filters.zone) document.getElementById('add-zone').value = filters.zone;
+      document.getElementById('add-modal').classList.remove('hidden');
+    }
+
+    function closeAddModal() { document.getElementById('add-modal').classList.add('hidden'); }
+
+    async function saveNewLead() {
+      const name = document.getElementById('add-name').value.trim();
+      const phone = normalizePhone(document.getElementById('add-phone').value);
+      const industry = document.getElementById('add-industry').value;
+      const zoneInput = document.getElementById('add-zone').value.trim();
+      const birthYear = document.getElementById('add-birth').value.trim();
+      const stage = document.getElementById('add-stage').value;
+      const address = document.getElementById('add-address').value.trim();
+
+      if (!name || !phone) return alert('نام و شماره موبایل الزامی است.');
+      const newLead = {
+        id: `LEAD-NEW-${Date.now()}`,
+        code: 'جدید',
+        name,
+        phone,
+        industry,
+        zone: zoneInput || extractZoneFromAddress(address),
+        address,
+        stage,
+        nextDate: stage === 'جلسه حضوری' ? addDaysYMD(1) : (stage === 'تماس نگرفته' ? '' : addDaysYMD(2)),
+        nextTime: stage === 'جلسه حضوری' ? '10:30' : '',
+        birthYear,
+        touchCount: 0,
+        lastNote: 'ثبت دستی در اپلیکیشن',
+        updatedAt: new Date().toISOString(),
+        sourceDevice: getCloudConfig().device
+      };
+
+      await db.leads.put(newLead);
+      await queueForSync(newLead, false);
+      document.getElementById('add-name').value = '';
+      document.getElementById('add-phone').value = '';
+      document.getElementById('add-birth').value = '';
+      document.getElementById('add-address').value = '';
+      closeAddModal();
+      await refreshAllViews();
+    }
+
+    function switchTab(tabName) {
+      ['today', 'pipeline', 'bank', 'settings'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tabName);
+        document.getElementById('nav-' + t).classList.toggle('active', t === tabName);
+      });
+    }
+
+    window.addEventListener('online', () => syncNow(false));
+
+    (async function boot() {
+      updateDeviceUI();
+      await updateOutboxBadge();
+      await refreshAllViews();
+      if (getCloudConfig().webAppUrl && navigator.onLine) syncNow(false);
+    })();
+  </script>
+</body>
+</html>
